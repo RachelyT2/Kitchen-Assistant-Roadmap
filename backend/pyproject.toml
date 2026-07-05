@@ -1,0 +1,9 @@
+[project]
+name = "kitchen-assistant-backend"
+version = "0.1.0"
+description = "Kitchen Assistant Backend"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
