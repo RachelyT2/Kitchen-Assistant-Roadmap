@@ -14,24 +14,34 @@ class VoiceService:
         self._builder = VoiceResponseBuilder()
         self._memory = ConversationMemory()
 
-    def handle_command(self, command: str, service=None):
-        intent = self._parser.parse(command)
+    def handle_command(self, command: str, service=None, session_id: str | None = None):
+        try:
+            command_text = (command or "").strip()
+            intent = self._parser.parse(command_text)
 
-        self._memory.last_command = command
-        self._memory.last_intent = intent.value
+            self._memory.last_command = command_text
+            self._memory.last_intent = intent.value
 
-        state = None
-        if service:
-            state = service.get_state()
-            if state:
-                self._memory.last_step_index = state["current_step"]
-                self._memory.recipe_id = state["recipe_id"]
+            state = {}
+            if service and hasattr(service, "get_state"):
+                try:
+                    state = service.get_state(session_id) or {}
+                    if isinstance(state, dict):
+                        self._memory.last_step_index = state.get("current_step", 0)
+                        self._memory.recipe_id = state.get("recipe_id")
+                except Exception:
+                    state = {}
 
-        if intent == IntentType.CURRENT_STEP:
-            return self._builder.build(intent, service=service)
+            if intent == IntentType.CURRENT_STEP:
+                return self._builder.build(intent, service=service, session_id=session_id)
 
-        self._event_bus.publish(
-            VoiceCommandEvent(command=intent.value)
-        )
+            try:
+                self._event_bus.publish(
+                    VoiceCommandEvent(command=intent.value)
+                )
+            except Exception:
+                pass
 
-        return self._builder.build(intent, service=service)
+            return self._builder.build(intent, service=service, session_id=session_id)
+        except Exception:
+            return self._builder.build(IntentType.UNKNOWN, service=service, session_id=session_id)

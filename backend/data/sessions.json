@@ -1,0 +1,29 @@
+{
+  "default": {
+    "session_id": "default",
+    "active": true,
+    "current_step": 0,
+    "total_steps": 2,
+    "recipe_name": "Cake",
+    "recipe_id": "1",
+    "updated_at": "2026-07-07T09:20:35.357090+00:00"
+  },
+  "session-a": {
+    "session_id": "session-a",
+    "active": false,
+    "current_step": 0,
+    "total_steps": 0,
+    "recipe_name": null,
+    "recipe_id": null,
+    "updated_at": "2026-07-07T09:20:36.127332+00:00"
+  },
+  "session-b": {
+    "session_id": "session-b",
+    "active": false,
+    "current_step": 0,
+    "total_steps": 0,
+    "recipe_name": null,
+    "recipe_id": null,
+    "updated_at": "2026-07-07T09:20:36.128222+00:00"
+  }
+}

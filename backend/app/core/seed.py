@@ -14,4 +14,4 @@ def seed_recipes(repo: RecipeRepository) -> None:
         ],
     )
 
-    repo.add(cake)
+    repo.create(cake)

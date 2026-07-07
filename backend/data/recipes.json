@@ -1,0 +1,32 @@
+[
+  {
+    "id": "cake-1",
+    "name": "Simple Cake",
+    "description": "",
+    "ingredients": [],
+    "steps": [
+      {
+        "index": 0,
+        "text": "Mix ingredients",
+        "duration_seconds": null
+      },
+      {
+        "index": 1,
+        "text": "Preheat oven",
+        "duration_seconds": null
+      },
+      {
+        "index": 2,
+        "text": "Bake for 30 minutes",
+        "duration_seconds": null
+      }
+    ],
+    "category": "",
+    "difficulty": "",
+    "estimated_time": null,
+    "servings": null,
+    "tags": [],
+    "created_at": null,
+    "updated_at": null
+  }
+]

@@ -98,3 +98,5 @@
 2026-07-05 18:24:43,434 | INFO     | main | Kitchen Assistant backend started
 2026-07-05 18:24:44,790 | INFO     | main | Kitchen Assistant backend started
 2026-07-05 18:33:38,581 | INFO     | main | Kitchen Assistant backend started
+2026-07-06 10:04:03,167 | INFO     | httpx | HTTP Request: POST http://testserver/recipes "HTTP/1.1 201 Created"
+2026-07-06 10:04:03,187 | INFO     | httpx | HTTP Request: GET http://testserver/recipes "HTTP/1.1 200 OK"

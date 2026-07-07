@@ -7,109 +7,121 @@ class VoiceResponseBuilder:
     Fully safe against None states and missing sessions.
     """
 
-    def build(self, intent, service=None):
-        # -------------------------
-        # GUARD: no service
-        # -------------------------
-        if service is None:
-            return {
-                "intent": intent.value,
-                "message": "Service not available."
-            }
-
-        # -------------------------
-        # NEXT STEP
-        # -------------------------
-        if intent == IntentType.NEXT_STEP:
-            step = service.get_current_step()
-
-            if not step:
-                return {
-                    "intent": intent.value,
-                    "message": "No active recipe or no next step available."
-                }
-
-            return {
-                "intent": intent.value,
-                "message": f"Moved to next step: {step.text}",
-                "step": step
-            }
-
-        # -------------------------
-        # PREVIOUS STEP
-        # -------------------------
-        if intent == IntentType.PREVIOUS_STEP:
-            step = service.get_current_step()
-
-            if not step:
-                return {
-                    "intent": intent.value,
-                    "message": "No active recipe or previous step available."
-                }
-
-            return {
-                "intent": intent.value,
-                "message": f"Moved back to previous step: {step.text}",
-                "step": step
-            }
-
-        # -------------------------
-        # REPEAT STEP
-        # -------------------------
-        if intent == IntentType.REPEAT_STEP:
-            step = service.get_current_step()
-
-            if not step:
-                return {
-                    "intent": intent.value,
-                    "message": "No active recipe to repeat."
-                }
-
-            return {
-                "intent": intent.value,
-                "message": f"Repeating step: {step.text}",
-                "step": step
-            }
-
-        # -------------------------
-        # CURRENT STEP (STATE AWARE)
-        # -------------------------
-        if intent == IntentType.CURRENT_STEP:
-            state = service.get_state()
-            step = service.get_current_step()
-
-            if not state or not step:
-                last_cmd = None
-                if hasattr(service, "_memory"):
-                    last_cmd = service._memory.last_command
-
-                return {
-                    "intent": intent.value,
-                    "message": "No active recipe. Start a recipe first.",
-                    "hint": f"Last command was: {last_cmd}" if last_cmd else None
-                }
-
-            return {
-                "intent": intent.value,
-                "message": (
-                    f"You are on step {state['current_step'] + 1} "
-                    f"out of {state['total_steps']}: {step.text}"
-                ),
-                "state": state,
-                "step": {
-                    "index": state["current_step"],
-                    "text": step.text
-                },
-                "context": {
-                    "recipe_id": state.get("recipe_id"),
-                    "progress": f"{state['current_step'] + 1}/{state['total_steps']}"
-                }
-            }
-
-        # -------------------------
-        # UNKNOWN INTENT
-        # -------------------------
+    def _build_response(self, message, data=None, status="ok", intent=None):
         return {
-            "intent": IntentType.UNKNOWN.value,
-            "message": "Sorry, I did not understand the command."
+            "status": status,
+            "message": message,
+            "data": data or {},
+            **({"intent": intent} if intent else {}),
         }
+
+    def build(self, intent, service=None, session_id=None):
+        try:
+            intent_value = intent.value if hasattr(intent, "value") else str(intent)
+
+            if service is None:
+                return self._build_response(
+                    "Service not available.",
+                    {"intent": intent_value},
+                    status="error",
+                    intent=intent_value,
+                )
+
+            if intent == IntentType.NEXT_STEP:
+                step = service.get_current_step() if hasattr(service, "get_current_step") else None
+
+                if not step:
+                    return self._build_response(
+                        "No active recipe or no next step available.",
+                        {"intent": intent_value, "state": service.get_state(session_id) if hasattr(service, "get_state") else {}},
+                        intent=intent_value,
+                    )
+
+                return self._build_response(
+                    f"Moved to next step: {getattr(step, 'text', '')}",
+                    {"intent": intent_value, "step": {"text": getattr(step, 'text', None)}},
+                    intent=intent_value,
+                )
+
+            if intent == IntentType.PREVIOUS_STEP:
+                step = service.get_current_step() if hasattr(service, "get_current_step") else None
+
+                if not step:
+                    return self._build_response(
+                        "No active recipe or previous step available.",
+                        {"intent": intent_value, "state": service.get_state(session_id) if hasattr(service, "get_state") else {}},
+                        intent=intent_value,
+                    )
+
+                return self._build_response(
+                    f"Moved back to previous step: {getattr(step, 'text', '')}",
+                    {"intent": intent_value, "step": {"text": getattr(step, 'text', None)}},
+                    intent=intent_value,
+                )
+
+            if intent == IntentType.REPEAT_STEP:
+                step = service.get_current_step() if hasattr(service, "get_current_step") else None
+
+                if not step:
+                    return self._build_response(
+                        "No active recipe to repeat.",
+                        {"intent": intent_value, "state": service.get_state(session_id) if hasattr(service, "get_state") else {}},
+                        intent=intent_value,
+                    )
+
+                return self._build_response(
+                    f"Repeating step: {getattr(step, 'text', '')}",
+                    {"intent": intent_value, "step": {"text": getattr(step, 'text', None)}},
+                    intent=intent_value,
+                )
+
+            if intent == IntentType.CURRENT_STEP:
+                state = service.get_state(session_id) if hasattr(service, "get_state") else {}
+                step = service.get_current_step() if hasattr(service, "get_current_step") else None
+
+                if not isinstance(state, dict):
+                    state = {}
+
+                if not state.get("active", False) or not step:
+                    last_cmd = None
+                    if hasattr(service, "_memory"):
+                        last_cmd = getattr(service._memory, "last_command", None)
+
+                    return self._build_response(
+                        "No active recipe. Start a recipe first.",
+                        {
+                            "intent": intent_value,
+                            "state": state,
+                            "hint": f"Last command was: {last_cmd}" if last_cmd else None,
+                        },
+                        intent=intent_value,
+                    )
+
+                return self._build_response(
+                    f"You are on step {state.get('current_step', 0) + 1} out of {state.get('total_steps', 0)}: {getattr(step, 'text', '')}",
+                    {
+                        "intent": intent_value,
+                        "state": state,
+                        "step": {
+                            "index": state.get("current_step", 0),
+                            "text": getattr(step, "text", None),
+                        },
+                        "context": {
+                            "recipe_id": state.get("recipe_id"),
+                            "progress": f"{state.get('current_step', 0) + 1}/{state.get('total_steps', 0)}",
+                        },
+                    },
+                    intent=intent_value,
+                )
+
+            return self._build_response(
+                "Sorry, I did not understand the command.",
+                {"intent": intent_value, "state": service.get_state() if hasattr(service, "get_state") else {}},
+                intent=intent_value,
+            )
+        except Exception as exc:
+            return self._build_response(
+                "Voice command failed.",
+                {"error": str(exc)},
+                status="error",
+            )

@@ -1,14 +1,16 @@
 from app.events.bus import EventBus
 from app.events.events import VoiceCommandEvent
-
+from app.events.subscribers import AnalyticsSubscriber, RecipeAuditSubscriber, RecipeLoggerSubscriber
 from app.services.cooking_service import CookingService
 from app.services.voice_service import VoiceService
+from app.services.session_manager import SessionManager
+from app.services.recipe_service import RecipeService
 
 from app.repositories.recipe_repository import RecipeRepository
 from app.core.seed import seed_recipes
 
 from app.voice.intent import IntentType
-from app.events.events import VoiceCommandEvent
+from app.events.events import VoiceCommandEvent, RecipeCreatedEvent, RecipeUpdatedEvent, RecipeDeletedEvent
 
 
 class Container:
@@ -26,8 +28,10 @@ class Container:
         seed_recipes(self.recipe_repo)
 
         # Services
-        self.cooking_service = CookingService(self.event_bus)
+        self.session_manager = SessionManager()
+        self.cooking_service = CookingService(self.event_bus, self.session_manager)
         self.voice_service = VoiceService(self.event_bus)
+        self.recipe_service = RecipeService(self.recipe_repo, self.event_bus)
 
         # Register event handlers
         self._register_handlers()
@@ -50,9 +54,23 @@ class Container:
                 self.cooking_service.previous_step()
 
             elif cmd == IntentType.CURRENT_STEP.value:
-                return  
+                return
 
         self.event_bus.subscribe(VoiceCommandEvent, handle_voice)
+
+        logger_subscriber = RecipeLoggerSubscriber()
+        audit_subscriber = RecipeAuditSubscriber()
+        analytics_subscriber = AnalyticsSubscriber()
+
+        self.event_bus.subscribe(RecipeCreatedEvent, logger_subscriber)
+        self.event_bus.subscribe(RecipeCreatedEvent, audit_subscriber)
+        self.event_bus.subscribe(RecipeCreatedEvent, analytics_subscriber)
+        self.event_bus.subscribe(RecipeUpdatedEvent, logger_subscriber)
+        self.event_bus.subscribe(RecipeUpdatedEvent, audit_subscriber)
+        self.event_bus.subscribe(RecipeUpdatedEvent, analytics_subscriber)
+        self.event_bus.subscribe(RecipeDeletedEvent, logger_subscriber)
+        self.event_bus.subscribe(RecipeDeletedEvent, audit_subscriber)
+        self.event_bus.subscribe(RecipeDeletedEvent, analytics_subscriber)
 
 
 # Global container instance
